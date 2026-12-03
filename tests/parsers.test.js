@@ -1,4 +1,4 @@
-const a=require(require("path").join(__dirname,"..","app.js")),fs=require("fs"),assert=require("assert");
+const a=Object.assign({},require(require("path").join(__dirname,"..","model.js")),require(require("path").join(__dirname,"..","app.js"))),fs=require("fs"),assert=require("assert");
 const m=a.buildModel(fs.readFileSync(process.argv[2],"utf8"));
 assert.ok(m.complete,"complete");
 assert.strictEqual(m.devices.length,5);

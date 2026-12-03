@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 - 2026-12-03
+
+- "All clusters" overview tab: one read-only card per cluster (health, BCM
+  nodes, GPUs, Slurm, Kubernetes, failing checks, pods not running), rows or
+  grid, CSV export, Print / PDF. Each card is collected with that cluster's own
+  key. Refreshes only while visible (overviewSeconds, default 60). Click a
+  card to open the cluster's tab. Can be turned off in Settings.
+- Node actions, off by default ("actions": true in Settings): Slurm
+  drain/resume and Kubernetes cordon/uncordon. Confirmations name cluster,
+  head node and node; drain requires a reason; only nodes the cluster reported
+  are accepted; node name and reason travel base64-encoded in a fixed script.
+- model.js: collection and parsers shared by the cluster tabs and overview.
+- Kubernetes nodes show SchedulingDisabled when cordoned.
+- tests/actions.test.js: runs the action scripts through bash with hostile
+  node names and reasons and checks nothing extra executes.
+
 ## 0.2.0 - 2026-12-03
 
 - Tabs: one isolated tab (iframe) per cluster, each with its own key, timer and

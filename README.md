@@ -5,8 +5,9 @@ NVIDIA DGX cluster managed by Base Command Manager: nodes and failing health
 checks, per-GPU metrics, Slurm nodes and jobs, and Kubernetes nodes and pods.
 Panels for anything the cluster doesn't run (Slurm, Kubernetes) stay hidden.
 
-Status: 0.2.0. Read-only. One tab per cluster plus a Settings tab. An
-all-clusters overview and drain/resume actions are planned.
+Status: 0.3.0. One tab per cluster, an **All clusters** overview, a Settings
+tab, and optional node actions (Slurm drain/resume, Kubernetes
+cordon/uncordon), which are off until you enable them in Settings.
 
 ## How it works
 
@@ -56,6 +57,28 @@ Settings are stored in `~/.config/cockpit-dgx-overview/config.json`:
   "refreshSeconds": 30
 }
 ```
+
+## All clusters overview
+
+The first tab shows one read-only card per cluster: health and its reasons,
+BCM nodes up/down, GPUs (healthy, XID, ECC errors, no live data), Slurm and
+Kubernetes node states, jobs, failing checks and pods not running. Rows or
+grid layout, Export CSV, Print / PDF. It refreshes every 60 seconds (set in
+Settings) and only while it is the visible tab. Click a card to open that
+cluster's tab.
+
+## Node actions
+
+Enable in Settings ("Allow node actions"). Then the cluster tabs show:
+
+- **Slurm**: Drain (asks for a reason) or Resume, per node
+- **Kubernetes**: Cordon or Uncordon, per node
+
+Every action asks for confirmation naming the cluster, its head node and the
+node, and only targets a node the cluster just reported. The node name and
+reason are sent base64-encoded inside a fixed script, so no typed text can run
+as a command on the head node. With a non-root SSH user, Slurm actions need
+passwordless sudo for `scontrol`.
 
 ## Requirements
 

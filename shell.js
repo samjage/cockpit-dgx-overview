@@ -7,6 +7,7 @@
 
 const STATUS_CHECK_MS = 60000;
 const SETTINGS = "⚙ Settings";
+const OVERVIEW = "All clusters";
 const LAST_TAB_KEY = "dgx-last-tab";
 
 let home = null;
@@ -14,6 +15,7 @@ let clusters = [];          /* validated config entries */
 let frames = {};            /* name -> iframe, created on first click */
 let activeName = null;
 let checking = {};
+let showOverview = true;     /* config.json "overview": false hides the tab */
 
 function loadShellConfig() {
     return cockpit.user().then(function (u) {
@@ -32,7 +34,7 @@ function readClusters(list) {
     (Array.isArray(list) ? list : []).forEach(function (c) {
         if (!c || typeof c.name !== "string" || !c.name.trim()) return;
         var name = c.name.trim();
-        if (seen[name] || name === SETTINGS) { console.warn("[shell] cluster name ignored: " + name); return; }
+        if (seen[name] || name === SETTINGS || name === OVERVIEW) { console.warn("[shell] cluster name ignored: " + name); return; }
         seen[name] = true;
         out.push({ name: name, host: c.host, user: c.user, key: c.key, port: c.port, problem: dgxValidate(c) });
     });
@@ -41,13 +43,16 @@ function readClusters(list) {
 
 function frameUrl(name) {
     if (name === SETTINGS) return "settings.html";
+    if (name === OVERVIEW) return "overview.html?shell=1";
     return "index.html?cluster=" + encodeURIComponent(name) + "&shell=1";
 }
 
 /* ---- tabs ---- */
 
 function tabList() {
-    return clusters.map(function (c) { return c.name; }).concat([SETTINGS]);
+    var names = clusters.map(function (c) { return c.name; });
+    if (names.length && showOverview) names.unshift(OVERVIEW);
+    return names.concat([SETTINGS]);
 }
 
 function buildTabs() {
@@ -59,6 +64,7 @@ function buildTabs() {
         btn.setAttribute("role", "tab");
         btn.setAttribute("data-cluster", name);
         if (name === SETTINGS) btn.classList.add("settings-tab");
+        else if (name === OVERVIEW) btn.classList.add("overview-tab");
         else {
             var dot = document.createElement("span");
             dot.className = "status-dot unknown";
@@ -108,6 +114,10 @@ window.addEventListener("message", function (e) {
         window.location.reload();
         return;
     }
+    if (e.data.type === "dgx-open-tab" && frames[OVERVIEW] && frames[OVERVIEW].contentWindow === e.source) {
+        if (clusters.some(function (c) { return c.name === e.data.name; })) activate(e.data.name);
+        return;
+    }
     if (e.data.type !== "dgx-ready") return;
     Object.keys(frames).forEach(function (n) {
         if (frames[n].contentWindow === e.source) send(frames[n], n === activeName ? "dgx-resume" : "dgx-pause");
@@ -149,6 +159,7 @@ function checkAll() { clusters.forEach(checkCluster); }
 document.addEventListener("DOMContentLoaded", function () {
     loadShellConfig().then(function (cfg) {
         clusters = readClusters(cfg && cfg.clusters);
+        showOverview = !(cfg && cfg.overview === false);
         buildTabs();
         var tabs = tabList(), last = null;
         try { last = window.localStorage.getItem(LAST_TAB_KEY); } catch (e) { /* storage unavailable */ }

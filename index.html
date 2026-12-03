@@ -50,7 +50,7 @@
   <section class="panel hidden" data-panel="slurm">
     <h2>Slurm nodes</h2>
     <table id="slurm-nodes-table">
-      <thead><tr><th>Node</th><th>State</th><th>Partition</th><th>GRES</th><th>CPUs A/I/O/T</th><th>Reason</th></tr></thead>
+      <thead><tr><th>Node</th><th>State</th><th>Partition</th><th>GRES</th><th>CPUs A/I/O/T</th><th>Reason</th><th class="action-col">Action</th></tr></thead>
       <tbody></tbody>
     </table>
     <h2>Slurm jobs</h2>
@@ -63,7 +63,7 @@
   <section class="panel hidden" data-panel="k8s">
     <h2>Kubernetes nodes</h2>
     <table id="k8s-nodes-table">
-      <thead><tr><th>Node</th><th>Ready</th><th>Roles</th><th>GPUs (alloc / capacity)</th><th>GPU model</th><th>Kubelet</th></tr></thead>
+      <thead><tr><th>Node</th><th>Ready</th><th>Roles</th><th>GPUs (alloc / capacity)</th><th>GPU model</th><th>Kubelet</th><th class="action-col">Action</th></tr></thead>
       <tbody></tbody>
     </table>
     <h2>Kubernetes pods not running</h2>
@@ -79,6 +79,7 @@
   </div>
 
   <script src="common.js"></script>
+  <script src="model.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

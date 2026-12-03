@@ -73,7 +73,10 @@ function load() {
             clusters: (Array.isArray(cfg.clusters) ? cfg.clusters : []).map(function (c) {
                 return { name: c.name, host: c.host, user: c.user, port: c.port, key: c.key };
             }),
-            refreshSeconds: typeof cfg.refreshSeconds === "number" ? cfg.refreshSeconds : 30
+            refreshSeconds: typeof cfg.refreshSeconds === "number" ? cfg.refreshSeconds : 30,
+            overview: cfg.overview !== false,
+            overviewSeconds: typeof cfg.overviewSeconds === "number" ? cfg.overviewSeconds : 60,
+            actions: cfg.actions === true
         };
         rowStatus = {};
         showError("");
@@ -99,6 +102,11 @@ function validateWork() {
     var r = Number($("refresh-seconds").value);
     if (!(r >= 10 && r <= 600)) return "Refresh must be between 10 and 600 seconds";
     work.refreshSeconds = Math.round(r);
+    var o = Number($("overview-seconds").value);
+    if (!(o >= 30 && o <= 3600)) return "Overview refresh must be between 30 and 3600 seconds";
+    work.overviewSeconds = Math.round(o);
+    work.overview = $("overview-on").checked;
+    work.actions = $("actions-on").checked;
     return null;
 }
 
@@ -115,6 +123,9 @@ function save() {
             return o;
         });
         cfg.refreshSeconds = work.refreshSeconds;
+        cfg.overview = work.overview;
+        cfg.overviewSeconds = work.overviewSeconds;
+        cfg.actions = work.actions;
         return sh('mkdir -p "$1" && chmod 700 "$1"', [home + DGX_CONFIG_DIR]).then(function () {
             return file.replace(JSON.stringify(cfg, null, 2) + "\n");
         });
@@ -158,6 +169,9 @@ function render() {
         });
     }
     $("refresh-seconds").value = work.refreshSeconds;
+    $("overview-on").checked = work.overview;
+    $("overview-seconds").value = work.overviewSeconds;
+    $("actions-on").checked = work.actions;
 }
 
 function rowAction(act, i) {
@@ -296,6 +310,6 @@ document.addEventListener("DOMContentLoaded", function () {
     $("test-all-btn").addEventListener("click", function () { work.clusters.forEach(function (c, i) { testRow(i); }); });
     $("save-btn").addEventListener("click", function () { save().catch(function () {}); });
     $("revert-btn").addEventListener("click", function () { load(); $("save-msg").textContent = ""; });
-    $("refresh-seconds").addEventListener("change", dirty);
+    ["refresh-seconds", "overview-seconds", "overview-on", "actions-on"].forEach(function (id) { $(id).addEventListener("change", dirty); });
     load().then(scanKeys);
 });

@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "Sam Jage (https://github.com/samjage)",
   "requires": {
     "cockpit": "286"

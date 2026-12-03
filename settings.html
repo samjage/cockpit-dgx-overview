@@ -49,6 +49,14 @@
 
   <h2>Display</h2>
   <div class="form-row">
+    <label><input type="checkbox" id="overview-on"> Show the "All clusters" overview tab</label>
+    <label>refresh every <input id="overview-seconds" type="number" min="30" max="3600" size="5"> seconds (only while open)</label>
+  </div>
+  <div class="form-row">
+    <label><input type="checkbox" id="actions-on"> Allow node actions: Slurm drain / resume and Kubernetes cordon / uncordon</label>
+  </div>
+  <div class="hint">Each action asks for confirmation naming the cluster and node. With a non-root SSH user, Slurm actions need passwordless sudo for scontrol.</div>
+  <div class="form-row">
     <label>Refresh every <input id="refresh-seconds" type="number" min="10" max="600" size="4"> seconds (visible tab only)</label>
   </div>
 
