@@ -59,6 +59,8 @@ if have sinfo; then
     run "gres types" sinfo -h -o "%G"
     runsh "sinfo json (first 6000 chars)" 'sinfo --json 2>&1 | head -c 6000'
     run "partitions" scontrol show partition
+    run "nodes one-line" scontrol show nodes -o
+    runsh "node json fields" 'scontrol show nodes --json 2>&1 | python3 -c "import json,sys; d=json.load(sys.stdin); n=d[\"nodes\"][0]; print(sorted(n.keys())); print({k:n[k] for k in (\"name\",\"state\",\"reason\",\"gres\",\"gres_used\",\"alloc_cpus\",\"cpus\",\"real_memory\",\"alloc_memory\") if k in n})"'
     run "jobs (parseable)" squeue -h -o "%i|%P|%j|%u|%T|%M|%D|%C|%b|%R"
     runsh "squeue json (first 6000 chars)" 'squeue --json 2>&1 | head -c 6000'
     runsh "config" 'scontrol show config | grep -E "^(ClusterName|SlurmctldHost|SlurmUser|SelectType|SelectTypeParameters|GresTypes|AccountingStorageType|SLURM_VERSION) "'
@@ -90,14 +92,23 @@ if have cmsh; then
     run "partitions" cmsh -c "partition; list"
     if [ -n "${NODE:-}" ]; then
         run "health (sample node)" cmsh -c "device; use $NODE; latesthealthdata"
-        runsh "gpu/ib metrics (sample node)" "cmsh -c 'device; use $NODE; latestmetricdata' | grep -i -E 'gpu|nvlink|ib|infiniband|xid|ecc' "
+        runsh "metric names (sample node)" "cmsh -c 'device; use $NODE; latestmetricdata' | awk '{print \$1}' | sort -u | tr '\n' ' '"
+        runsh "gpu metrics (sample node)" "cmsh -c 'device; use $NODE; latestmetricdata' | grep -i -E '^(gpu|nvlink|xid|ecc)|gpu[0-9]' "
     fi
+    run "list, delimited" cmsh -c "device; list -d '|'"
+    run "list, chosen fields" cmsh -c "device; list -f hostname:0,category:0,status:0,ip:0 -d '|'"
+    run "status, delimited" cmsh -c "device; status -d '|'"
+    runsh "failing checks, all devices" "for d in \$(cmsh -c 'device; list' | awk 'NR>0 {print \$2}'); do echo \"## \$d\"; cmsh -c \"device; use \$d; latesthealthdata\" | grep -v -E ' PASS '; done"
+    run "health check definitions" cmsh -c "monitoring setup; list"
 fi
 
 # ---------------------------------------------------------------- gpu node over ssh
 if [ -n "${NODE:-}" ] && have ssh; then
     section "GPU NODE (ssh $NODE)"
     S=(ssh -o BatchMode=yes -o ConnectTimeout=5 "$NODE")
+    if ! "${S[@]}" true >/dev/null 2>&1; then
+        run "ssh test (fails: remaining node checks skipped)" "${S[@]}" true
+    else
     run "nvidia-smi list" "${S[@]}" nvidia-smi -L
     run "nvidia-smi query" "${S[@]}" nvidia-smi --query-gpu=index,name,utilization.gpu,utilization.memory,memory.used,memory.total,temperature.gpu,power.draw,power.limit,ecc.errors.uncorrected.volatile.total,ecc.errors.corrected.volatile.total,clocks_throttle_reasons.active,pstate --format=csv
     run "nvlink status" "${S[@]}" nvidia-smi nvlink -s
@@ -106,12 +117,14 @@ if [ -n "${NODE:-}" ] && have ssh; then
     run "dcgm exporter" "${S[@]}" bash -c "curl -s --max-time 5 http://localhost:9400/metrics | grep -E '^DCGM_FI_DEV_(GPU_UTIL|FB_USED|FB_FREE|GPU_TEMP|POWER_USAGE|XID_ERRORS|ECC_DBE_VOL_TOTAL|NVLINK_BANDWIDTH_TOTAL)' | head -n 24"
     run "xid (kernel log, 7 days)" "${S[@]}" bash -c "journalctl -k --since -7d --no-pager 2>&1 | grep -i 'NVRM: Xid' | tail -n 10; echo done"
     run "ib ports" "${S[@]}" bash -c "ibstat 2>&1 | grep -E 'CA |State|Physical state|Rate|Link layer' | head -n 60"
+    fi
 fi
 
 # ---------------------------------------------------------------- kubernetes
 if have kubectl; then
     section "KUBERNETES"
     run "nodes" kubectl get nodes -o wide
+    runsh "node conditions" "kubectl get nodes -o json | python3 -c \"import json,sys; d=json.load(sys.stdin); [print(n['metadata']['name'], {c['type']:c['status'] for c in n['status']['conditions']}, n['status'].get('capacity',{}).get('nvidia.com/gpu'), n['metadata'].get('labels',{}).get('nvidia.com/gpu.product')) for n in d['items']]\""
     runsh "gpu pods" "kubectl get pods -A -o wide 2>&1 | grep -i -E 'gpu|dcgm|nvidia|NAMESPACE'"
     runsh "gpu capacity" "kubectl get nodes -o custom-columns=NAME:.metadata.name,GPU:.status.capacity.nvidia\\.com/gpu,ALLOC:.status.allocatable.nvidia\\.com/gpu"
 fi
@@ -221,7 +234,7 @@ def replace_words(items, kind, min_len=2):
         text = re.sub(r"(?<![\w.-])" + re.escape(w) + r"(?![\w-])", lambda _: token(kind, w), text)
 
 hosts = words(hostf)
-domains = [h.split(".", 1)[1] for h in hosts if "." in h]
+domains = [h.split(".", 1)[1] for h in hosts if "." in h and "." in h.split(".", 1)[1]]
 replace_words([h for h in hosts if "." in h], "host")          # FQDNs first
 replace_words(domains, "domain", 4)
 replace_words([h for h in hosts if "." not in h], "host")
