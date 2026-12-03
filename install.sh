@@ -3,8 +3,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/samjage/cockpit-dgx-overview/main/install.sh | bash
 #   curl -fsSL .../install.sh | bash -s -- --system      (needs sudo)
 set -euo pipefail
-REPO="https://github.com/samjage/cockpit-dgx-overview"
+RAW="https://raw.githubusercontent.com/samjage/cockpit-dgx-overview/main"
 FILES="manifest.json index.html app.js style.css"
+command -v curl >/dev/null || { echo "curl is required"; exit 1; }
 
 if [ "${1:-}" = "--system" ]; then
     DEST="/usr/share/cockpit/dgx-overview"; SUDO="sudo"
@@ -13,9 +14,9 @@ else
 fi
 
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-git clone -q --depth 1 "$REPO" "$TMP/repo"
+for f in $FILES; do curl -fsSL "$RAW/$f" -o "$TMP/$f"; done   # all or nothing
 $SUDO mkdir -p "$DEST"
-for f in $FILES; do $SUDO cp "$TMP/repo/$f" "$DEST/"; done
+for f in $FILES; do $SUDO cp "$TMP/$f" "$DEST/"; done
 
 CFG="$HOME/.config/cockpit-dgx-overview"
 mkdir -p "$CFG"; chmod 700 "$CFG"
