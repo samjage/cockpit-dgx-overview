@@ -17,7 +17,10 @@ assert.strictEqual(m.slurmNodes[0].state,"down*"); assert.strictEqual(m.slurmNod
 assert.ok(a.slurmBad("down*")&&a.slurmBad("idle*")&&!a.slurmBad("drained")&&!a.slurmBad("idle")&&!a.slurmBad("mixed"));
 assert.strictEqual(m.slurmJobs[0].state,"PENDING");
 assert.strictEqual(m.k8sNodes.length,2); assert.strictEqual(m.k8sNodes[0].gpu_cap,"8");
-assert.deepStrictEqual(m.k8sPods.map(p=>p.state),["Pending","Terminating"]);
+assert.deepStrictEqual(m.k8sPods.slice(0,2).map(p=>p.state),["Pending","Terminating"]);
+assert.strictEqual(m.k8sPods.length,50,"only the first 50 pods are sent");
+assert.strictEqual(m.k8sPodsTotal,60,"but the true total is reported");
+assert.ok(g.every(x=>/^gpu\d+$/.test(x.gpu)),"aggregate rows (average/total) are not GPUs");
 const h=a.computeHealth(m); assert.strictEqual(h.state,"bad");
 console.log("health:",h.title,"|",h.issues.join(" | "));
 // banner noise before @@@BEGIN is ignored; a cut-off run is flagged incomplete

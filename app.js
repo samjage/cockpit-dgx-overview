@@ -71,13 +71,17 @@ for n in d["items"]:
   kubectl get pods -A -o json --request-timeout=15s 2>&1 | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
+bad=[]
 for p in d["items"]:
     ph=p["status"].get("phase"); term=bool(p["metadata"].get("deletionTimestamp"))
     if ph in ("Running","Succeeded") and not term:
         continue
-    print(json.dumps({"ns":p["metadata"]["namespace"],"name":p["metadata"]["name"],
+    bad.append({"ns":p["metadata"]["namespace"],"name":p["metadata"]["name"],
         "state":"Terminating" if term else ph,"node":p["spec"].get("nodeName",""),
-        "since":p["metadata"].get("deletionTimestamp") or p["metadata"].get("creationTimestamp")}))' | head -n 100
+        "since":p["metadata"].get("deletionTimestamp") or p["metadata"].get("creationTimestamp")})
+for b in bad[:50]:
+    print(json.dumps(b))
+print(json.dumps({"_total":len(bad)}))'
   rc $?
 fi
 echo "@@@END"
@@ -142,7 +146,8 @@ function parseMetrics(lines) {
     lines.forEach(function (l) {
         var f = l.split(",").map(function (s) { return s.trim(); });
         if (f.length < 4) return;
-        var gpu = f[1] || "gpu?";
+        var gpu = f[1] || "";
+        if (!/^gpu\d+$/.test(gpu)) return;   /* skip BCM's per-node "average" / "total" rows */
         var num = parseFloat(String(f[3]).replace(/[^0-9.\-eE]/g, " ").trim().split(/\s+/)[0]);
         var g = gpus[gpu] || (gpus[gpu] = { gpu: gpu });
         g[f[0]] = { raw: f[3], value: isNaN(num) ? null : num, age: f[4] || "" };
@@ -203,7 +208,12 @@ function buildModel(text) {
     }
     if (s.slurm_jobs && s.slurm_jobs.rc === 0) m.slurmJobs = parseSlurmJobs(s.slurm_jobs.lines);
     if (s.k8s_nodes) m.k8sNodes = parseJsonLines(s.k8s_nodes.lines);
-    if (s.k8s_pods) m.k8sPods = parseJsonLines(s.k8s_pods.lines);
+    if (s.k8s_pods) {
+        var pods = parseJsonLines(s.k8s_pods.lines);
+        var tot = pods.find(function (p) { return p._total !== undefined; });
+        m.k8sPods = pods.filter(function (p) { return p._total === undefined; });
+        m.k8sPodsTotal = tot ? tot._total : m.k8sPods.length;
+    }
     return m;
 }
 
@@ -242,7 +252,7 @@ function computeHealth(m) {
         var nr = m.k8sNodes.filter(function (n) { return n.ready !== "True"; });
         if (nr.length) bad.push(nr.length + " Kubernetes node" + (nr.length === 1 ? "" : "s") + " not ready");
     }
-    if (m.k8sPods && m.k8sPods.length) warn.push(m.k8sPods.length + " pod" + (m.k8sPods.length === 1 ? "" : "s") + " not running");
+    if (m.k8sPodsTotal) warn.push(m.k8sPodsTotal + " pod" + (m.k8sPodsTotal === 1 ? "" : "s") + " not running");
     if (!m.complete) warn.push("collection did not finish; some data may be missing");
     if (bad.length) return { state: "bad", title: "Cluster needs attention", issues: bad.concat(warn) };
     if (warn.length) return { state: "warn", title: "Healthy with warnings", issues: warn };
@@ -477,7 +487,8 @@ function render(m) {
         rows("k8s-pods-table", (m.k8sPods || []).map(function (p) {
             return "<tr><td>" + esc(p.ns) + "</td><td>" + esc(p.name) + '</td><td><span class="badge ' + badgeFor(p.state) + '">' +
                 esc(p.state) + "</span></td><td>" + esc(p.node || "-") + "</td><td>" + esc((p.since || "").replace("T", " ").replace("Z", "")) + "</td></tr>";
-        }).join(""), 5, "All pods running");
+        }).join("") + (m.k8sPodsTotal > m.k8sPods.length ? '<tr><td colspan="5" class="hint">Showing ' + m.k8sPods.length +
+            " of " + m.k8sPodsTotal + ". Full list on the head node: kubectl get pods -A --field-selector=status.phase!=Running</td></tr>" : ""), 5, "All pods running");
     }
 
     /* Cockpit's CSP blocks inline style="", so sizes are set through the DOM */

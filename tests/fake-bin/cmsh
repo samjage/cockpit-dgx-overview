@@ -19,7 +19,9 @@ X
  *latesthealthdata*) echo 'ManagedServicesOk ,  ,Internal ,PASS ,5s , ,';;
  *"use dgx-02; latestmetricdata"*) cat <<'X'
 BytesRecv                  ,ibp24s0         ,Network       ,0 B/s     ,1d 13h
+gpu_utilization            ,average         ,GPU           ,54%       ,1d 13h
 gpu_utilization            ,gpu0            ,GPU           ,97%       ,1d 13h
+gpu_mem_total              ,total           ,GPU           ,1.39 TiB  ,1d 13h
 gpu_temperature            ,gpu0            ,GPU           ,61 C      ,1d 13h
 gpu_ecc_dbe_vol            ,gpu0            ,GPU           ,0         ,1d 13h
 gpu_utilization            ,gpu1            ,GPU           ,12%       ,1d 13h
