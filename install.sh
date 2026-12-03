@@ -4,7 +4,7 @@
 #   curl -fsSL .../install.sh | bash -s -- --system      (needs sudo)
 set -euo pipefail
 RAW="https://raw.githubusercontent.com/samjage/cockpit-dgx-overview/main"
-FILES="manifest.json index.html app.js style.css"
+FILES="manifest.json index.html app.js style.css common.js shell.html shell.js settings.html settings.js"
 command -v curl >/dev/null || { echo "curl is required"; exit 1; }
 
 if [ "${1:-}" = "--system" ]; then

@@ -5,7 +5,14 @@
    node, using only that cluster's key. A fixed script is sent on stdin; no
    value typed in the browser is ever part of the remote command line. */
 
-const CONFIG_DIR = "/.config/cockpit-dgx-overview";
+/* common.js supplies the config path, validation and the ssh argv (browser:
+   loaded first as a script; node tests: required here) */
+if (typeof require !== "undefined" && typeof dgxSshArgs === "undefined") {
+    var _common = require("./common.js");
+    var DGX_CONFIG_DIR = _common.DGX_CONFIG_DIR, dgxValidate = _common.dgxValidate,
+        dgxSshArgs = _common.dgxSshArgs, dgxCleanErr = _common.dgxCleanErr, dgxConfigPath = _common.dgxConfigPath;
+}
+const CONFIG_DIR = DGX_CONFIG_DIR;
 const DEFAULT_REFRESH_S = 30;
 const SSH_TIMEOUT_S = 90;
 
@@ -13,6 +20,12 @@ let home = null;
 let cluster = null;          /* {name, host, user, key, port} */
 let blocked = false;         /* fail closed: true means no command may run */
 let blockedMsg = "";
+
+/* inside shell.html (&shell=1) the page starts paused and only runs while the
+   shell says it is the visible tab */
+const IN_SHELL = typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("shell") === "1" && window.parent !== window;
+let paused = IN_SHELL;
 let refreshMs = DEFAULT_REFRESH_S * 1000;
 let refreshTimer = null;
 let inflight = false;
@@ -269,11 +282,7 @@ function esc(s) {
     });
 }
 
-function cleanErr(err) {
-    var lines = (err && err.message ? err.message : String(err)).split("\n")
-        .map(function (l) { return l.trim(); }).filter(Boolean);
-    return (lines[lines.length - 1] || "error").slice(0, 300);
-}
+function cleanErr(err) { return dgxCleanErr(err); }
 
 function showError(msg) {
     var box = $("error-box");
@@ -294,20 +303,12 @@ function requestedName() {
     return v && v.trim() ? v.trim() : null;
 }
 
-/* Validate a config entry strictly: these values end up as ssh arguments. */
-function validate(c) {
-    if (!c || typeof c.name !== "string" || !c.name.trim()) return "cluster has no name";
-    if (typeof c.host !== "string" || !/^[A-Za-z0-9][A-Za-z0-9.\-:]*$/.test(c.host)) return "cluster \"" + c.name + "\" has an invalid host";
-    if (typeof c.user !== "string" || !/^[A-Za-z_][A-Za-z0-9_.\-]*$/.test(c.user)) return "cluster \"" + c.name + "\" has an invalid user";
-    if (typeof c.key !== "string" || c.key.charAt(0) !== "/") return "cluster \"" + c.name + "\" needs an absolute key path";
-    if (c.port !== undefined && !(Number.isInteger(c.port) && c.port > 0 && c.port < 65536)) return "cluster \"" + c.name + "\" has an invalid port";
-    return null;
-}
+function validate(c) { return dgxValidate(c); }
 
 function loadConfig() {
     return cockpit.user().then(function (u) {
         home = u.home;
-        return cockpit.file(home + CONFIG_DIR + "/config.json").read();
+        return cockpit.file(dgxConfigPath(home)).read();
     }).then(function (raw) {
         var cfg = raw ? JSON.parse(raw) || {} : {};
         if (typeof cfg.refreshSeconds === "number" && cfg.refreshSeconds >= 10 && cfg.refreshSeconds <= 600) {
@@ -338,15 +339,7 @@ function pickCluster(list) {
     });
 }
 
-function sshArgs(c) {
-    return ["timeout", String(SSH_TIMEOUT_S), "ssh",
-        "-i", c.key, "-p", String(c.port || 22),
-        "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", "-o", "ConnectTimeout=10",
-        "-o", "StrictHostKeyChecking=accept-new",
-        "-o", "UserKnownHostsFile=" + home + CONFIG_DIR + "/known_hosts",
-        "-o", "LogLevel=ERROR",
-        "--", c.user + "@" + c.host, "bash", "-l", "-s"];
-}
+function sshArgs(c) { return dgxSshArgs(c, home, ["bash", "-l", "-s"], SSH_TIMEOUT_S); }
 
 function collect() {
     if (blocked || !cluster) return Promise.reject(new Error(blockedMsg || "no cluster"));
@@ -501,7 +494,7 @@ function render(m) {
 /* ------------------------------------------------------------ refresh loop */
 
 function refresh() {
-    if (blocked || inflight) return;
+    if (blocked || inflight || paused) return;
     inflight = true;
     lastStart = Date.now();
     $("status-msg").textContent = "Refreshing...";
@@ -529,7 +522,7 @@ function refresh() {
 }
 
 function startTimer() {
-    if (blocked || refreshTimer || document.hidden) return;
+    if (blocked || paused || refreshTimer || document.hidden) return;
     refresh();
     refreshTimer = window.setInterval(refresh, refreshMs);
 }
@@ -552,9 +545,17 @@ if (typeof document !== "undefined") {
     window.setInterval(tickClock, 1000);
 
     document.addEventListener("visibilitychange", function () {
-        if (blocked || !cluster) return;
+        /* a hidden tab in the shell stays paused even when the browser tab regains focus */
+        if (blocked || !cluster || paused) return;
         if (document.hidden) stopTimer(); else startTimer();
         tickClock();
+    });
+
+    /* pause/resume from shell.js; only trust our own parent on our own origin */
+    window.addEventListener("message", function (e) {
+        if (!IN_SHELL || e.source !== window.parent || e.origin !== window.location.origin || !e.data) return;
+        if (e.data.type === "dgx-pause") { paused = true; stopTimer(); tickClock(); }
+        else if (e.data.type === "dgx-resume") { paused = false; startTimer(); tickClock(); }
     });
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -566,7 +567,8 @@ if (typeof document !== "undefined") {
             document.title = c.name + " - DGX Cluster";
             $("cluster-name").textContent = c.name + " · " + c.user + "@" + c.host;
             console.log("[cluster] \"" + c.name + "\" via " + c.user + "@" + c.host + ", key " + c.key);
-            startTimer();
+            if (IN_SHELL) window.parent.postMessage({ type: "dgx-ready" }, window.location.origin);
+            else startTimer();
         }).catch(function (err) {
             block(cleanErr(err));
         });

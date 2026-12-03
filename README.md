@@ -5,8 +5,8 @@ NVIDIA DGX cluster managed by Base Command Manager: nodes and failing health
 checks, per-GPU metrics, Slurm nodes and jobs, and Kubernetes nodes and pods.
 Panels for anything the cluster doesn't run (Slurm, Kubernetes) stay hidden.
 
-Status: early (0.1.0). Single cluster, read-only. Tabs for several clusters,
-settings, an overview and drain/resume actions are planned.
+Status: 0.2.0. Read-only. One tab per cluster plus a Settings tab. An
+all-clusters overview and drain/resume actions are planned.
 
 ## How it works
 
@@ -31,14 +31,22 @@ sudo apt install cockpit            # if not already installed
 curl -fsSL https://raw.githubusercontent.com/samjage/cockpit-dgx-overview/main/install.sh | bash
 ```
 
-Then give the Cockpit host a key for the head node:
+Log out of Cockpit and back in, open **DGX Cluster**, and go to the
+**⚙ Settings** tab:
 
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/dgx_my-dgx -N ""
-ssh-copy-id -i ~/.ssh/dgx_my-dgx.pub root@HEAD-NODE-IP
-```
+1. Enter a name, the head node's address, user and port.
+2. Pick an existing key from `~/.ssh`, or let Settings generate one
+   (`~/.ssh/dgx_<name>`). It then shows the exact `ssh-copy-id` command to
+   install the public key on the head node.
+3. **Test and add**: the cluster is only added once an SSH test succeeds. The
+   test also shows which of BCM, Slurm and Kubernetes the head node has.
 
-Edit `~/.config/cockpit-dgx-overview/config.json`:
+Each cluster gets its own tab with a status dot (a light `hostname` over SSH
+every minute). Hidden tabs are paused. Settings can also rename, reorder,
+remove (the key file is kept), test, and **forget a head node's host key**
+after it has been reinstalled.
+
+Settings are stored in `~/.config/cockpit-dgx-overview/config.json`:
 
 ```json
 {
@@ -48,9 +56,6 @@ Edit `~/.config/cockpit-dgx-overview/config.json`:
   "refreshSeconds": 30
 }
 ```
-
-Log out of Cockpit and back in; **DGX Cluster** appears in the menu. With more
-than one cluster configured, open the page with `?cluster=<name>`.
 
 ## Requirements
 
