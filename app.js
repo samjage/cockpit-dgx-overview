@@ -347,7 +347,7 @@ function refresh() {
     if (blocked || inflight || paused) return;
     inflight = true;
     lastStart = Date.now();
-    $("status-msg").textContent = "Refreshing...";
+    tickClock();
     collect().then(function (out) {
         showError("");
         var m = buildModel(out);
@@ -356,7 +356,6 @@ function refresh() {
         }
         render(m);
         lastUpdated = new Date();
-        $("status-msg").textContent = "";
     }).catch(function (err) {
         var msg = cleanErr(err);
         if (/host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED/i.test(msg)) {
@@ -367,7 +366,6 @@ function refresh() {
         hero.className = "health-hero bad";
         $("health-title").textContent = "Unreachable";
         $("health-sub").textContent = msg;
-        $("status-msg").textContent = "";
     }).then(function () { inflight = false; tickClock(); });
 }
 
@@ -385,8 +383,10 @@ function tickClock() {
     var el = $("refresh-clock");
     if (!el) return;
     var parts = [];
+    if (inflight) parts.push("Refreshing\u2026");
     if (lastUpdated) parts.push("Updated " + lastUpdated.toLocaleTimeString());
-    if (refreshTimer && lastStart) parts.push("next refresh in " + Math.max(0, Math.ceil((lastStart + refreshMs - Date.now()) / 1000)) + "s");
+    if (inflight) { /* countdown resumes once this refresh finishes */ }
+    else if (refreshTimer && lastStart) parts.push("next refresh in " + Math.max(0, Math.ceil((lastStart + refreshMs - Date.now()) / 1000)) + "s");
     else if (cluster && !blocked) parts.push("auto-refresh paused");
     el.textContent = parts.join(" · ");
 }
@@ -409,6 +409,10 @@ if (typeof document !== "undefined") {
     });
 
     document.addEventListener("DOMContentLoaded", function () {
+        /* footer version from this package's own manifest */
+        window.fetch("manifest.json").then(function (r) { return r.json(); }).then(function (mf) {
+            $("footer-version").textContent = "DGX Cluster Overview \u00b7 v" + mf.version;
+        }).catch(function () {});
         $("refresh-btn").addEventListener("click", function () {
             if (refreshTimer) { stopTimer(); startTimer(); } else refresh();
         });
