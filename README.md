@@ -20,12 +20,20 @@ Optional node actions: Slurm drain/resume and Kubernetes cordon/uncordon.
   <img src="screenshots/settings.png" alt="Settings: clusters, add a cluster, display" width="90%">
 </p>
 
+The screenshots are from a lab cluster in the middle of a real outage, which
+is the point: the plugin is showing two DGX B200 nodes down in BCM and Slurm,
+an unhealthy etcd member, an InfiniBand port (`ibp94s0`) down, and 147
+Kubernetes pods stuck Pending, Failed or Terminating. Because the DGXs are
+down, their GPU rows are BCM's last samples, greyed out with their age and
+excluded from the health verdict. Hostnames and IPs are redacted.
+
 ## Contents
 
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Install](#install)
+  - [Manual install (review first)](#manual-install-review-first)
 - [Adding a cluster](#adding-a-cluster)
 - [Node actions](#node-actions)
 - [Configuration](#configuration)
@@ -90,6 +98,32 @@ curl -fsSL https://raw.githubusercontent.com/samjage/cockpit-dgx-overview/main/i
 
 Then **log out of Cockpit and back in**; Cockpit only picks up new plugin files
 at login. **DGX Cluster** appears in the menu.
+
+### Manual install (review first)
+
+If you'd rather not pipe a script into your shell, clone the repository, read
+what will run, and copy the files yourself:
+
+```bash
+git clone https://github.com/samjage/cockpit-dgx-overview.git
+cd cockpit-dgx-overview
+git checkout v0.3.0            # pin a release
+
+# What runs where:
+#   model.js   REMOTE_SCRIPT, the read-only script sent to each head node
+#   app.js     actionScript(), the only commands that change anything (off by default)
+#   common.js  dgxSshArgs(), the only place the ssh command line is built
+less model.js app.js common.js
+
+tests/run.sh                    # optional: needs Node.js and bash, no cluster
+
+mkdir -p ~/.local/share/cockpit/dgx-overview
+cp manifest.json *.html *.js style.css ~/.local/share/cockpit/dgx-overview/
+```
+
+The plugin is plain HTML and JavaScript with no build step or dependencies, so
+the files you read are the files that run. `install.sh` does the same copy and
+creates an empty `~/.config/cockpit-dgx-overview/config.json`.
 
 ## Adding a cluster
 
