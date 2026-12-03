@@ -13,6 +13,11 @@
   are accepted; node name and reason travel base64-encoded in a fixed script.
 - model.js: collection and parsers shared by the cluster tabs and overview.
 - Kubernetes nodes show SchedulingDisabled when cordoned.
+- Settings lists keys in ~/.ssh correctly (the scan reported "could not list"
+  whenever the last file in ~/.ssh was not a key pair).
+- Print / PDF keeps the status colours of bars, badges and dots.
+- Refresh state shown next to the Refresh button; footer shows the version.
+- README in the cockpit-openshift-overview layout, with screenshots.
 - tests/actions.test.js: runs the action scripts through bash with hostile
   node names and reasons and checks nothing extra executes.
 

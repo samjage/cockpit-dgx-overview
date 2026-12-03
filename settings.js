@@ -223,7 +223,8 @@ function newKeyPath(name) { return home + "/.ssh/dgx_" + name; }
 
 function scanKeys() {
     /* private keys that have a matching .pub next to them; contents are not read */
-    return sh('for f in "$HOME"/.ssh/*; do [ -f "$f" ] && [ -f "$f.pub" ] && echo "$f"; done', []).then(function (out) {
+    /* "; true": the loop's exit status is its last test, which is false whenever the last file isn't a key pair */
+    return sh('for f in "$HOME"/.ssh/*; do [ -f "$f" ] && [ -f "$f.pub" ] && echo "$f"; done; true', []).then(function (out) {
         var keys = out ? out.split("\n").filter(Boolean) : [];
         $("key-select").innerHTML = '<option value="">' + (keys.length ? "(choose a key)" : "(no keys in ~/.ssh)") + "</option>" +
             keys.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k.replace(home, "~")) + "</option>"; }).join("");

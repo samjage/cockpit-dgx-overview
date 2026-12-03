@@ -348,3 +348,5 @@ body.shell { padding: 0; height: 100vh; display: flex; flex-direction: column; o
 tr.stale td { opacity: 0.6; }
 .settings .hidden { display: none; }
 .settings pre.mono { background: var(--card-bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; margin: 4px 0 10px; }
+/* keep status colours (bars, badges, dots) when printing or saving as PDF */
+@media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
