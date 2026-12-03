@@ -1,0 +1,2 @@
+#!/bin/bash
+echo 'dgx-01|down*|defq*|gpu:nvidia:8(S:0-1)|0/0/224/224|1857525|N/A|Not responding|2026-12-02T04:28:03'

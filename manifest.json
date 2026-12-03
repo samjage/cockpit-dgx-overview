@@ -1,0 +1,20 @@
+{
+  "version": "0.1.0",
+  "author": "Sam Jage (https://github.com/samjage)",
+  "requires": { "cockpit": "286" },
+  "tools": {
+    "index": {
+      "label": "DGX Cluster",
+      "order": 11,
+      "path": "index.html",
+      "keywords": [
+        {
+          "matches": [
+            "dgx", "gpu", "bcm", "base command", "slurm", "kubernetes",
+            "nvidia", "cluster", "health"
+          ]
+        }
+      ]
+    }
+  }
+}

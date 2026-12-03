@@ -1,0 +1,31 @@
+const a=require(require("path").join(__dirname,"..","app.js")),fs=require("fs"),assert=require("assert");
+const m=a.buildModel(fs.readFileSync(process.argv[2],"utf8"));
+assert.ok(m.complete,"complete");
+assert.strictEqual(m.devices.length,5);
+assert.deepStrictEqual(m.devices.map(d=>d.state),["UP","UP","DOWN","DOWN","UP"]);
+assert.strictEqual(m.devices[0].note,"health check failed");
+assert.strictEqual(m.devices[2].category,"dgx-b200-slurm");
+assert.deepStrictEqual(Object.keys(m.health).sort(),["bcm-01","bcm-02","dgx-01","dgx-02"],"health only for not-plain-UP devices");
+assert.deepStrictEqual(m.health["bcm-01"].map(h=>h.check),["Etcd","KubernetesNodesStatus"]);
+assert.strictEqual(m.health["bcm-01"][0].info,"Some clie+");
+assert.deepStrictEqual(Object.keys(m.gpus).sort(),["dgx-01","dgx-02","k8s-etcd-03"]);
+const g=m.gpus["dgx-02"]; assert.strictEqual(g.length,2);
+assert.strictEqual(g[0].gpu_utilization.value,97); assert.strictEqual(g[1].gpu_temperature.value,88);
+assert.strictEqual(g[1].gpu_ecc_dbe_vol.value,2); assert.strictEqual(g[1].gpu_power_usage.raw,"690 W");
+assert.strictEqual(m.gpus["k8s-etcd-03"].length,0,"non-gpu node: CPU metric filtered out");
+assert.strictEqual(m.slurmNodes[0].state,"down*"); assert.strictEqual(m.slurmNodes[0].since,"2026-12-02T04:28:03");
+assert.ok(a.slurmBad("down*")&&a.slurmBad("idle*")&&!a.slurmBad("drained")&&!a.slurmBad("idle")&&!a.slurmBad("mixed"));
+assert.strictEqual(m.slurmJobs[0].state,"PENDING");
+assert.strictEqual(m.k8sNodes.length,2); assert.strictEqual(m.k8sNodes[0].gpu_cap,"8");
+assert.deepStrictEqual(m.k8sPods.map(p=>p.state),["Pending","Terminating"]);
+const h=a.computeHealth(m); assert.strictEqual(h.state,"bad");
+console.log("health:",h.title,"|",h.issues.join(" | "));
+// banner noise before @@@BEGIN is ignored; a cut-off run is flagged incomplete
+assert.ok(!a.buildModel("x\n@@@BEGIN\n@@@SECTION devices\n").complete);
+// validation of config values that become ssh arguments
+assert.strictEqual(a.validate({name:"a",host:"192.0.2.10",user:"root",key:"/k"}),null);
+assert.ok(a.validate({name:"a",host:"-oProxyCommand=x",user:"root",key:"/k"}));
+assert.ok(a.validate({name:"a",host:"h",user:"root;rm",key:"/k"}));
+assert.ok(a.validate({name:"a",host:"h",user:"root",key:"k"}));
+assert.ok(a.validate({name:"a",host:"h",user:"root",key:"/k",port:"22"}));
+console.log("ALL PARSER TESTS PASSED");

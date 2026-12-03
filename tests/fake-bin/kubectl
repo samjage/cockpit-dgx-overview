@@ -1,0 +1,5 @@
+#!/bin/bash
+case "$*" in
+ *nodes*) echo '{"items":[{"metadata":{"name":"dgx-02","labels":{"node-role.kubernetes.io/worker":"","nvidia.com/gpu.product":"NVIDIA-B200"}},"status":{"conditions":[{"type":"Ready","status":"Unknown"}],"capacity":{"nvidia.com/gpu":"8"},"allocatable":{"nvidia.com/gpu":"8"},"nodeInfo":{"kubeletVersion":"v1.35.7"}}},{"metadata":{"name":"bcm-01","labels":{"node-role.kubernetes.io/control-plane":""}},"status":{"conditions":[{"type":"Ready","status":"True"}],"nodeInfo":{"kubeletVersion":"v1.35.7"}}}]}';;
+ *pods*) echo '{"items":[{"metadata":{"namespace":"demo","name":"sim-1","creationTimestamp":"2026-12-01T22:00:00Z"},"spec":{},"status":{"phase":"Pending"}},{"metadata":{"namespace":"gpu-operator","name":"ok-pod","creationTimestamp":"x"},"spec":{"nodeName":"n"},"status":{"phase":"Running"}},{"metadata":{"namespace":"gpu-operator","name":"gc","deletionTimestamp":"2026-12-02T05:00:00Z"},"spec":{"nodeName":"dgx-02"},"status":{"phase":"Running"}}]}';;
+esac

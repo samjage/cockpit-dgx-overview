@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>DGX Cluster</title>
+  <script src="../base1/cockpit.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>DGX Cluster Overview</h1>
+  <div class="subtitle" id="cluster-name">Loading...</div>
+
+  <div class="toolbar">
+    <button id="refresh-btn">Refresh</button>
+    <span id="refresh-clock" class="refresh-clock"></span>
+  </div>
+
+  <div id="error-box"></div>
+
+  <section class="panel" data-panel="health">
+    <div class="health-hero" id="health-hero">
+      <span class="health-dot"></span>
+      <div>
+        <div class="health-title" id="health-title">Checking cluster health...</div>
+        <div class="health-sub" id="health-sub"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="cards">
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="panel hidden" data-panel="bcm">
+    <h2>Nodes (Base Command Manager)</h2>
+    <table id="bcm-table">
+      <thead><tr><th>Name</th><th>Type</th><th>Category</th><th>IP</th><th>Status</th><th>Failing checks</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel hidden" data-panel="gpus">
+    <h2>GPUs</h2>
+    <table id="gpu-table">
+      <thead><tr><th>Node</th><th>GPU</th><th>Utilization</th><th>Memory</th><th>Temp</th><th>Power</th><th>ECC DBE</th><th>XID</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel hidden" data-panel="slurm">
+    <h2>Slurm nodes</h2>
+    <table id="slurm-nodes-table">
+      <thead><tr><th>Node</th><th>State</th><th>Partition</th><th>GRES</th><th>CPUs A/I/O/T</th><th>Reason</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h2>Slurm jobs</h2>
+    <table id="slurm-jobs-table">
+      <thead><tr><th>Job</th><th>Partition</th><th>Name</th><th>User</th><th>State</th><th>Time</th><th>Nodes</th><th>GRES</th><th>Nodelist / reason</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel hidden" data-panel="k8s">
+    <h2>Kubernetes nodes</h2>
+    <table id="k8s-nodes-table">
+      <thead><tr><th>Node</th><th>Ready</th><th>Roles</th><th>GPUs (alloc / capacity)</th><th>GPU model</th><th>Kubelet</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h2>Kubernetes pods not running</h2>
+    <table id="k8s-pods-table">
+      <thead><tr><th>Namespace</th><th>Pod</th><th>State</th><th>Node</th><th>Since</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <div class="footer">
+    <span id="footer-version">DGX Cluster Overview</span>
+    <div id="status-msg" class="hint"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

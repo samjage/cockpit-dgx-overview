@@ -1,0 +1,2 @@
+#!/bin/bash
+echo '1234|defq|train-llm|alice|PENDING|0:00|1|64|gres/gpu:8|(Resources)'

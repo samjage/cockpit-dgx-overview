@@ -1,0 +1,33 @@
+#!/bin/bash
+c="$2"
+case "$c" in
+ 'device; list -d ","') cat <<'X'
+HeadNode        ,bcm-01      ,02:00:00:00:00:01 ,                ,10.0.0.50    ,internalnet     ,[   UP   ], health check failed 
+HeadNode        ,bcm-02      ,02:00:00:00:00:01 ,                ,10.0.0.51    ,internalnet     ,[   UP   ], health check failed 
+PhysicalNode    ,dgx-01      ,02:00:00:00:00:01 ,dgx-b200-slurm  ,10.0.0.61    ,internalnet     ,[  DOWN  ], pingable            
+PhysicalNode    ,dgx-02      ,02:00:00:00:00:01 ,dgx-b200-k8s    ,10.0.0.62    ,internalnet     ,[  DOWN  ], pingable            
+PhysicalNode    ,k8s-etcd-03 ,02:00:00:00:00:01 ,k8s-etcd        ,10.0.0.52    ,internalnet     ,[   UP   ]
+X
+ ;;
+ *"use bcm-01; latesthealthdata"*) cat <<'X'
+Etcd                       ,                ,Etcd          ,FAIL      ,51s       ,          ,Some clie+
+KubernetesNodesStatus      ,                ,Kubernetes    ,FAIL      ,51s       ,          ,          
+ManagedServicesOk          ,                ,Internal      ,PASS      ,51s       ,          ,          
+X
+ ;;
+ *"use dgx-02; latesthealthdata"*) echo 'interfaces                 ,                ,Network       ,FAIL      ,1d 13h    ,          ,ibp94s0 n+';;
+ *latesthealthdata*) echo 'ManagedServicesOk ,  ,Internal ,PASS ,5s , ,';;
+ *"use dgx-02; latestmetricdata"*) cat <<'X'
+BytesRecv                  ,ibp24s0         ,Network       ,0 B/s     ,1d 13h
+gpu_utilization            ,gpu0            ,GPU           ,97%       ,1d 13h
+gpu_temperature            ,gpu0            ,GPU           ,61 C      ,1d 13h
+gpu_ecc_dbe_vol            ,gpu0            ,GPU           ,0         ,1d 13h
+gpu_utilization            ,gpu1            ,GPU           ,12%       ,1d 13h
+gpu_temperature            ,gpu1            ,GPU           ,88 C      ,1d 13h
+gpu_ecc_dbe_vol            ,gpu1            ,GPU           ,2         ,1d 13h
+gpu_xid_error              ,gpu1            ,GPU           ,79        ,1d 13h
+gpu_power_usage            ,gpu1            ,GPU           ,690 W     ,1d 13h
+X
+ ;;
+ *latestmetricdata*) echo 'CPUUsage ,  ,CPU ,3% ,5s';;
+esac
