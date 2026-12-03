@@ -14,10 +14,11 @@ nodes and pods. Each cluster gets its own isolated tab, with an
 Optional node actions: Slurm drain/resume and Kubernetes cordon/uncordon.
 
 <p align="center">
-  <img src="screenshots/all-clusters.png" alt="All clusters overview" width="90%"><br>
-  <img src="screenshots/cluster-tab.png" alt="Cluster tab: health, BCM nodes, GPUs" width="90%"><br>
-  <img src="screenshots/cluster-tab-lower.png" alt="Cluster tab: Slurm and Kubernetes" width="90%"><br>
-  <img src="screenshots/settings.png" alt="Settings: clusters, add a cluster, display" width="90%">
+  <img src="screenshots/cluster-tab.png" alt="Cluster tab: health, summary cards, BCM nodes and failing checks" width="100%"><br><br>
+  <img src="screenshots/cluster-tab-gpus.png" alt="Cluster tab: per-GPU metrics and Slurm nodes" width="100%"><br><br>
+  <img src="screenshots/cluster-tab-lower.png" alt="Cluster tab: Slurm jobs, Kubernetes nodes and pods not running" width="100%"><br><br>
+  <img src="screenshots/all-clusters.png" alt="All clusters overview" width="100%"><br><br>
+  <img src="screenshots/settings.png" alt="Settings: clusters, add a cluster, display" width="100%">
 </p>
 
 The screenshots are from a lab cluster in the middle of a real outage, which
