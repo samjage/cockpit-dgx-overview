@@ -119,6 +119,7 @@ fi
 # ---------------------------------------------------------------- ufm rest api
 if [ -n "${UFM_URL:-}" ]; then
     section "UFM ($UFM_URL)"
+    UFM_URL="${UFM_URL%/}"   # no trailing slash, or paths become //ufmRest
     UFM_USER="${UFM_USER:-admin}"
     read -r -s -p "UFM password for $UFM_USER: " UFM_PASS; echo
     printf '%s\n' "$UFM_PASS" > "$SECRETS"
@@ -134,7 +135,9 @@ raw=sys.stdin.read().rstrip("\n"); body,_,code=raw.rpartition("\n")
 try:
     d=json.loads(body)
 except Exception:
-    print(body[:3000]); print(code); sys.exit()
+    import re
+    t=re.search(r"<title>(.*?)</title>",body,re.S|re.I)
+    print(("HTML page, title: "+t.group(1).strip()) if t else body[:1500]); print(code); sys.exit()
 # names that identify devices or sites: hide the value, keep the key
 HIDE={"system_name","node_description","hostname","host","name","ip","server_ip",
       "mgmt_ip","ip_address","system_ip","guid","system_guid","peer_node_name","object_name",
@@ -152,7 +155,14 @@ elif isinstance(d,dict):
     print(json.dumps(d,indent=1)[:4000])
 print(code)'
     }
-    for path in /ufmRest/app/ufm_version /ufmRest/app/alarms \
+    # which API base does this UFM answer on? (version endpoint on each known base)
+    for base in /ufmRest /ufmRestV2 /ufmRestV3; do
+        printf '\n=== UFM base check %s\n' "$base" >> "$RAW"
+        ufm "$base/app/ufm_version" 2>&1 | trim >> "$RAW" 2>&1
+    done
+    printf '\n=== UFM web root\n' >> "$RAW"
+    ufm "/" 2>&1 | trim >> "$RAW" 2>&1
+    for path in /ufmRest/app/alarms \
                 "/ufmRest/resources/systems?type=switch" /ufmRest/resources/links \
                 "/ufmRest/resources/ports?active=true" "/ufmRest/app/events?rest_api_type=active_alarms"; do
         printf '\n=== UFM GET %s\n' "$path" >> "$RAW"
